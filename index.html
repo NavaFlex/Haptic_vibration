@@ -1,0 +1,261 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+    max-width: 400px;
+    margin: 1.5rem auto;
+  }
+  .header { display: flex; align-items: center; gap: 10px; margin-bottom: 1.5rem; }
+  .header h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+  .status-row { display: flex; align-items: center; gap: 8px; margin-bottom: 1.5rem; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--color-border-tertiary);
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  .dot.connected { background: #1D9E75; }
+  .dot.disconnected { background: #D85A30; }
+  .status-text { font-size: 13px; color: var(--color-text-secondary); }
+
+  .connect-btn {
+    width: 100%; padding: 10px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-primary);
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: background 0.15s, transform 0.1s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+  .connect-btn:hover { background: var(--color-background-secondary); }
+  .connect-btn:active { transform: scale(0.98); }
+  .connect-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin-bottom: 1.5rem; }
+
+  .motor-section { text-align: center; }
+  .motor-label { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1rem; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  .vibe-icon {
+    font-size: 48px; margin: 0 auto 1.25rem;
+    transition: color 0.3s, transform 0.2s;
+    color: var(--color-text-secondary);
+    display: block;
+  }
+  .vibe-icon.on { color: #1D9E75; animation: pulse 0.8s infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+  .state-badge {
+    display: inline-block;
+    font-size: 13px; font-weight: 500;
+    padding: 4px 14px;
+    border-radius: var(--border-radius-md);
+    margin-bottom: 1.25rem;
+    background: var(--color-background-secondary);
+    color: var(--color-text-secondary);
+    transition: background 0.3s, color 0.3s;
+  }
+  .state-badge.on {
+    background: #E1F5EE;
+    color: #0F6E56;
+  }
+
+  .toggle-wrap { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 0.5rem; }
+  .toggle-label { font-size: 14px; color: var(--color-text-secondary); min-width: 32px; }
+  .toggle-label.active { color: var(--color-text-primary); font-weight: 500; }
+
+  .switch { position: relative; width: 64px; height: 34px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-track {
+    position: absolute; inset: 0;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: 34px;
+    cursor: pointer;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .switch input:checked + .slider-track { background: #1D9E75; border-color: #0F6E56; }
+  .slider-track::before {
+    content: '';
+    position: absolute;
+    height: 26px; width: 26px;
+    left: 3px; bottom: 3px;
+    background: var(--color-background-primary);
+    border-radius: 50%;
+    transition: transform 0.25s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .switch input:checked + .slider-track::before { transform: translateX(30px); }
+  .switch input:disabled + .slider-track { opacity: 0.4; cursor: not-allowed; }
+
+  .log-box {
+    margin-top: 1.5rem;
+    background: var(--color-background-secondary);
+    border-radius: var(--border-radius-md);
+    border: 0.5px solid var(--color-border-tertiary);
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    max-height: 90px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+  .log-box .ok { color: #1D9E75; }
+  .log-box .err { color: #D85A30; }
+  .log-box .info { color: var(--color-text-secondary); }
+
+  .no-ble {
+    background: #FAECE7;
+    color: #993C1D;
+    border-radius: var(--border-radius-md);
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-bottom: 1.5rem;
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+</style>
+
+<h2 class="sr-only">Bluetooth motor controller — connect to MotorControl device and toggle vibration on or off</h2>
+
+<div class="card">
+  <div class="header">
+    <i class="ti ti-bluetooth" aria-hidden="true" style="font-size:22px; color: var(--color-text-primary);"></i>
+    <h2>Motor control</h2>
+  </div>
+
+  <div id="noBle" class="no-ble">
+    <i class="ti ti-alert-triangle" aria-hidden="true" style="font-size:16px;"></i>
+    Web Bluetooth not supported. Use Chrome or Edge on desktop.
+  </div>
+
+  <div class="status-row">
+    <div class="dot disconnected" id="dot"></div>
+    <span class="status-text" id="statusText">Not connected</span>
+  </div>
+
+  <button class="connect-btn" id="connectBtn">
+    <i class="ti ti-bluetooth-connected" aria-hidden="true" style="font-size:18px;"></i>
+    <span id="btnLabel">Connect to MotorControl</span>
+  </button>
+
+  <hr class="divider">
+
+  <div class="motor-section">
+    <p class="motor-label">Vibration motor</p>
+    <i class="ti ti-radio-active vibe-icon" id="vibeIcon" aria-hidden="true"></i>
+    <div><span class="state-badge" id="stateBadge">Off</span></div>
+
+    <div class="toggle-wrap" style="margin-top: 1rem;">
+      <span class="toggle-label active" id="lblOff">Off</span>
+      <label class="switch">
+        <input type="checkbox" id="motorToggle" disabled aria-label="Motor on/off toggle">
+        <span class="slider-track"></span>
+      </label>
+      <span class="toggle-label" id="lblOn">On</span>
+    </div>
+  </div>
+
+  <div class="log-box" id="logBox" aria-live="polite" aria-label="Activity log"></div>
+</div>
+
+<script>
+const SERVICE_UUID        = "4f7e2000-1111-2222-3333-1234567890ab";
+const CHARACTERISTIC_UUID = "4f7e2001-1111-2222-3333-1234567890ab";
+
+let device = null, characteristic = null, connected = false;
+
+const connectBtn  = document.getElementById('connectBtn');
+const btnLabel    = document.getElementById('btnLabel');
+const dot         = document.getElementById('dot');
+const statusText  = document.getElementById('statusText');
+const motorToggle = document.getElementById('motorToggle');
+const vibeIcon    = document.getElementById('vibeIcon');
+const stateBadge  = document.getElementById('stateBadge');
+const logBox      = document.getElementById('logBox');
+const lblOff      = document.getElementById('lblOff');
+const lblOn       = document.getElementById('lblOn');
+const noBle       = document.getElementById('noBle');
+
+function log(msg, type = 'info') {
+  const line = document.createElement('div');
+  line.textContent = msg;
+  line.className = type;
+  logBox.appendChild(line);
+  logBox.scrollTop = logBox.scrollHeight;
+  if (logBox.children.length > 30) logBox.removeChild(logBox.firstChild);
+}
+
+function setConnected(val) {
+  connected = val;
+  dot.className = 'dot ' + (val ? 'connected' : 'disconnected');
+  statusText.textContent = val ? 'Connected to MotorControl' : 'Not connected';
+  motorToggle.disabled = !val;
+  btnLabel.textContent = val ? 'Disconnect' : 'Connect to MotorControl';
+  if (!val) updateMotorUI(false);
+}
+
+function updateMotorUI(on) {
+  vibeIcon.className = 'ti ti-radio-active vibe-icon' + (on ? ' on' : '');
+  stateBadge.textContent = on ? 'On — vibrating' : 'Off';
+  stateBadge.className = 'state-badge' + (on ? ' on' : '');
+  lblOff.className = 'toggle-label' + (on ? '' : ' active');
+  lblOn.className  = 'toggle-label' + (on ? ' active' : '');
+}
+
+if (!navigator.bluetooth) {
+  noBle.style.display = 'flex';
+  connectBtn.disabled = true;
+}
+
+connectBtn.addEventListener('click', async () => {
+  if (connected) {
+    if (device && device.gatt.connected) device.gatt.disconnect();
+    setConnected(false);
+    log('Disconnected manually.', 'err');
+    return;
+  }
+  try {
+    log('Scanning for MotorControl...', 'info');
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ name: 'MotorControl' }],
+      optionalServices: [SERVICE_UUID]
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      setConnected(false);
+      log('Device disconnected.', 'err');
+    });
+    const server  = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+    setConnected(true);
+    log('Connected! Toggle the switch to control the motor.', 'ok');
+  } catch (e) {
+    log('Error: ' + (e.message || e), 'err');
+  }
+});
+
+motorToggle.addEventListener('change', async () => {
+  if (!connected || !characteristic) return;
+  const on = motorToggle.checked;
+  try {
+    await characteristic.writeValue(new TextEncoder().encode(on ? '1' : '0'));
+    updateMotorUI(on);
+    log('Motor ' + (on ? 'ON ✓' : 'OFF ✓'), on ? 'ok' : 'info');
+  } catch (e) {
+    motorToggle.checked = !on;
+    log('Write failed: ' + (e.message || e), 'err');
+  }
+});
+
+log('Ready. Connect to your ESP32 to start.', 'info');
+</script>
